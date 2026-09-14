@@ -13,6 +13,8 @@ export class StateManagerScript {
         constructor() {
           this.allCommits = [];
           this.selectedHashes = new Set();
+          this.timelineAnomalies = new Set();
+          this.timelineCheckActive = false;
           this.currentMode = 'list'; // 'list', 'edit', 'bulk'
           this.isUpdatingSelectAll = false;
         }
@@ -79,6 +81,28 @@ export class StateManagerScript {
 
         isUpdating() {
           return this.isUpdatingSelectAll;
+        }
+
+        setTimelineAnomalies(anomalies) {
+          this.timelineAnomalies = anomalies;
+          this.timelineCheckActive = true;
+        }
+
+        clearTimelineAnomalies() {
+          this.timelineAnomalies = new Set();
+          this.timelineCheckActive = false;
+        }
+
+        isTimelineAnomaly(hash) {
+          return this.timelineAnomalies.has(hash);
+        }
+
+        isTimelineCheckActive() {
+          return this.timelineCheckActive;
+        }
+
+        getTimelineAnomalyCount() {
+          return this.timelineAnomalies.size;
         }
       }
     `;

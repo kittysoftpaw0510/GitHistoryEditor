@@ -20,6 +20,7 @@ export class EventHandlerScript {
           await this.waitForWebComponents();
           this.attachSearchListener();
           this.attachRefreshListener();
+          this.attachTimelineCheckListener();
           this.attachBulkButtonListener();
           this.attachSelectAllListener();
           this.attachEditActionListeners();
@@ -62,6 +63,73 @@ export class EventHandlerScript {
             refreshBtn.addEventListener('click', () => {
               vscode.postMessage({ type: 'refresh' });
             });
+          }
+        }
+
+        attachTimelineCheckListener() {
+          const btn = document.getElementById('timelineCheckBtn');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              const wasActive = this.state.isTimelineCheckActive();
+              if (wasActive) {
+                this.state.clearTimelineAnomalies();
+                btn.title = 'Check timeline consistency';
+              } else {
+                const anomalies = this.detectTimelineAnomalies(this.state.getCommits());
+                this.state.setTimelineAnomalies(anomalies);
+                btn.title = anomalies.size > 0
+                  ? \`\${anomalies.size} timeline anomal\${anomalies.size === 1 ? 'y' : 'ies'} found — click to clear\`
+                  : 'No anomalies found — click to clear';
+              }
+              this.renderer.renderCommits(this.state.getCommits());
+              this.updateTimelineBadge();
+            });
+          }
+        }
+
+        detectTimelineAnomalies(commits) {
+          const anomalies = new Set();
+          for (let i = 0; i < commits.length - 1; i++) {
+            const newerDate = new Date(commits[i].authorDate).getTime();
+            const olderDate = new Date(commits[i + 1].authorDate).getTime();
+            if (newerDate < olderDate) {
+              anomalies.add(commits[i].hash);
+              anomalies.add(commits[i + 1].hash);
+            }
+          }
+          return anomalies;
+        }
+
+        updateTimelineBadge() {
+          const badge = document.getElementById('timelineBadge');
+          const btn = document.getElementById('timelineCheckBtn');
+          const icon = btn ? btn.querySelector('.codicon') : null;
+          if (!badge) return;
+
+          if (this.state.isTimelineCheckActive()) {
+            const count = this.state.getTimelineAnomalyCount();
+            if (count > 0) {
+              badge.textContent = count;
+              badge.classList.remove('hidden');
+              badge.classList.add('has-anomalies');
+              if (icon) { icon.className = 'codicon codicon-warning'; }
+            } else {
+              badge.textContent = '✓';
+              badge.classList.remove('hidden', 'has-anomalies');
+              badge.classList.add('all-clear');
+              if (icon) { icon.className = 'codicon codicon-check'; }
+              setTimeout(() => {
+                badge.classList.add('hidden');
+                badge.classList.remove('all-clear');
+                if (icon) { icon.className = 'codicon codicon-pulse'; }
+                this.state.clearTimelineAnomalies();
+                this.renderer.renderCommits(this.state.getCommits());
+              }, 2000);
+            }
+          } else {
+            badge.classList.add('hidden');
+            badge.classList.remove('has-anomalies', 'all-clear');
+            if (icon) { icon.className = 'codicon codicon-pulse'; }
           }
         }
 

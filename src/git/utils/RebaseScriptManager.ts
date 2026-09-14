@@ -5,26 +5,48 @@ import * as os from 'os';
 /**
  * Manages temporary rebase scripts
  * Handles creation, cleanup, and execution of git rebase sequence editor scripts
+ * Uses Node.js scripts for cross-platform compatibility (Windows + Linux)
  */
 export class RebaseScriptManager {
   private scriptPath: string | null = null;
 
   /**
    * Create a temporary rebase script
+   * Uses a Node.js script instead of shell/sed for cross-platform support
    * @param action The rebase action (edit, reword, etc.)
    * @param commitHash The commit hash to target
    */
   createScript(action: 'edit' | 'reword', commitHash: string): string {
     const tmpDir = os.tmpdir();
-    this.scriptPath = path.join(tmpDir, `git-rebase-script-${Date.now()}.sh`);
+    this.scriptPath = path.join(tmpDir, `git-rebase-script-${Date.now()}.js`);
 
     const shortHash = commitHash.substring(0, 7);
-    const script = `#!/bin/sh
-sed -i.bak "s/^pick ${shortHash}/${action} ${shortHash}/" "$1"
+    const script = `var fs = require("fs");
+var file = process.argv[2];
+var content = fs.readFileSync(file, "utf8");
+content = content.replace(new RegExp("^pick " + ${JSON.stringify(shortHash)}, "m"), ${JSON.stringify(action)} + " " + ${JSON.stringify(shortHash)});
+fs.writeFileSync(file, content);
 `;
 
     fs.writeFileSync(this.scriptPath, script, { mode: 0o755 });
-    return this.scriptPath;
+    return `node "${this.scriptPath}"`;
+  }
+
+  /**
+   * Create a temporary editor script that writes a message to the given file
+   * Used as GIT_EDITOR for reword operations
+   */
+  createEditorScript(message: string): { command: string; scriptPath: string } {
+    const tmpDir = os.tmpdir();
+    const editorPath = path.join(tmpDir, `git-editor-script-${Date.now()}.js`);
+
+    const script = `var fs = require("fs");
+var file = process.argv[2];
+fs.writeFileSync(file, ${JSON.stringify(message)});
+`;
+
+    fs.writeFileSync(editorPath, script, { mode: 0o755 });
+    return { command: `node "${editorPath}"`, scriptPath: editorPath };
   }
 
   /**
@@ -34,16 +56,23 @@ sed -i.bak "s/^pick ${shortHash}/${action} ${shortHash}/" "$1"
     if (this.scriptPath && fs.existsSync(this.scriptPath)) {
       try {
         fs.unlinkSync(this.scriptPath);
-        
-        // Also try to clean up the backup file created by sed
-        const backupPath = `${this.scriptPath}.bak`;
-        if (fs.existsSync(backupPath)) {
-          fs.unlinkSync(backupPath);
-        }
       } catch (error) {
         // Ignore cleanup errors
       }
       this.scriptPath = null;
+    }
+  }
+
+  /**
+   * Clean up a specific script file by path
+   */
+  cleanupFile(filePath: string): void {
+    try {
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    } catch (error) {
+      // Ignore cleanup errors
     }
   }
 

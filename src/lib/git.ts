@@ -1,7 +1,7 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Git helper functions
@@ -10,17 +10,62 @@ export class Git {
   constructor(private workspaceRoot: string) {}
 
   /**
-   * Execute a git command
+   * Execute a git command using execFile for cross-platform compatibility
    */
-  private async exec(command: string): Promise<string> {
+  private async exec(command: string, env?: NodeJS.ProcessEnv): Promise<string> {
     try {
-      const { stdout } = await execAsync(command, {
+      const args = Git.parseCommand(command);
+      const bin = args.shift()!;
+      const { stdout } = await execFileAsync(bin, args, {
         cwd: this.workspaceRoot,
+        env: env ? { ...process.env, ...env } : undefined,
+        windowsHide: true,
       });
-      return stdout.trim();
+      return stdout.replace(/\r\n/g, '\n').trim();
     } catch (error: any) {
       throw new Error(`Git command failed: ${error.message}`);
     }
+  }
+
+  /**
+   * Execute git with an explicit argument array (preferred for user input)
+   */
+  private async execArgs(args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
+    try {
+      const { stdout } = await execFileAsync('git', args, {
+        cwd: this.workspaceRoot,
+        env: env ? { ...process.env, ...env } : undefined,
+        windowsHide: true,
+      });
+      return stdout.replace(/\r\n/g, '\n').trim();
+    } catch (error: any) {
+      throw new Error(`Git command failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Parse a command string into arguments, respecting quoted strings
+   */
+  private static parseCommand(command: string): string[] {
+    const args: string[] = [];
+    let current = '';
+    let inDouble = false;
+    let inSingle = false;
+    let escape = false;
+
+    for (const ch of command) {
+      if (escape) { current += ch; escape = false; continue; }
+      if (ch === '\\' && !inSingle) { escape = true; continue; }
+      if (ch === '"' && !inSingle) { inDouble = !inDouble; continue; }
+      if (ch === "'" && !inDouble) { inSingle = !inSingle; continue; }
+      if ((ch === ' ' || ch === '\t') && !inDouble && !inSingle) {
+        if (current.length > 0) { args.push(current); current = ''; }
+        continue;
+      }
+      current += ch;
+    }
+    if (current.length > 0) { args.push(current); }
+    return args;
   }
 
   /**
@@ -186,26 +231,23 @@ export class Git {
     newAuthorDate?: Date,
     newCommitDate?: Date
   ): Promise<void> {
-    let command = 'git commit --amend';
+    const args = ['commit', '--amend'];
 
     if (newMessage) {
-      command += ` -m "${newMessage.replace(/"/g, '\\"')}"`;
+      args.push('-m', newMessage);
     } else {
-      command += ' --no-edit';
+      args.push('--no-edit');
     }
 
-    const env: any = { ...process.env };
+    const env: NodeJS.ProcessEnv = {};
 
     if (newAuthorDate) {
       const dateStr = newAuthorDate.toISOString();
-      command += ` --date="${dateStr}"`;
+      args.push('--date', dateStr);
       env.GIT_COMMITTER_DATE = newCommitDate ? newCommitDate.toISOString() : dateStr;
     }
 
-    await execAsync(command, {
-      cwd: this.workspaceRoot,
-      env,
-    });
+    await this.execArgs(args, Object.keys(env).length > 0 ? env : undefined);
   }
 
   /**

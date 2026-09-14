@@ -113,23 +113,32 @@ export class CommitRendererScript {
 
         createCommitRow(commit, index, totalCommits) {
           const isSelected = this.state.isCommitSelected(commit.hash);
+          const isAnomaly = this.state.isTimelineAnomaly(commit.hash);
+          const rowClasses = ['commit-row'];
+          if (isSelected) rowClasses.push('selected');
+          if (isAnomaly) rowClasses.push('timeline-anomaly');
+
+          const dateDisplay = isAnomaly
+            ? \`<span class="anomaly-icon" title="Date doesn't match commit order">⚠</span> \${commit.relativeDate}\`
+            : commit.relativeDate;
+
           return \`
-            <div class="commit-row \${isSelected ? 'selected' : ''}" data-hash="\${commit.hash}">
+            <div class="\${rowClasses.join(' ')}" data-hash="\${commit.hash}">
               <div class="commit-checkbox-cell">
-                <vscode-checkbox 
-                  class="commit-checkbox" 
+                <vscode-checkbox
+                  class="commit-checkbox"
                   data-hash="\${commit.hash}"
                   \${isSelected ? 'checked' : ''}
                 ></vscode-checkbox>
               </div>
               <div class="commit-hash">\${commit.shortHash}</div>
               <div class="commit-graph-cell">
-                <div class="commit-dot"></div>
+                <div class="commit-dot\${isAnomaly ? ' anomaly-dot' : ''}"></div>
                 \${index < totalCommits - 1 ? '<div class="commit-line"></div>' : ''}
               </div>
               <div class="commit-message" title="\${this.escapeHtml(commit.message)}">\${this.escapeHtml(commit.message)}</div>
               <div class="commit-author" title="\${this.escapeHtml(commit.author)}">\${this.escapeHtml(commit.author)}</div>
-              <div class="commit-date">\${commit.relativeDate}</div>
+              <div class="commit-date">\${dateDisplay}</div>
               <div class="commit-actions">
                 <vscode-button appearance="icon" onclick="editCommit('\${commit.hash}')" title="Edit commit">
                   <span class="codicon codicon-edit"></span>

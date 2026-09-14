@@ -24,12 +24,17 @@ export class GitRebaseService {
 
     await this.rebaseHelper.executeRebaseWithCleanup(async () => {
       await scriptManager.withScript('reword', commitHash, async (scriptPath) => {
-        await this.executor.execute(`git rebase -i ${commitHash}~1`, {
-          env: {
-            GIT_SEQUENCE_EDITOR: scriptPath,
-            GIT_EDITOR: `sh -c 'echo "${this.escapeMessage(newMessage)}" > "$1"' --`,
-          },
-        });
+        const editor = scriptManager.createEditorScript(newMessage);
+        try {
+          await this.executor.execute(`git rebase -i ${commitHash}~1`, {
+            env: {
+              GIT_SEQUENCE_EDITOR: scriptPath,
+              GIT_EDITOR: editor.command,
+            },
+          });
+        } finally {
+          scriptManager.cleanupFile(editor.scriptPath);
+        }
       });
     });
   }
@@ -62,11 +67,5 @@ export class GitRebaseService {
     });
   }
 
-  /**
-   * Escape special characters in commit message for shell
-   */
-  private escapeMessage(message: string): string {
-    return message.replace(/"/g, '\\"');
-  }
 }
 

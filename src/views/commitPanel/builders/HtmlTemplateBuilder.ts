@@ -30,6 +30,12 @@ export class HtmlTemplateBuilder {
         <vscode-button id="refreshBtn" appearance="icon" title="Refresh commits">
           <span class="codicon codicon-refresh"></span>
         </vscode-button>
+        <div class="timeline-check-wrapper">
+          <vscode-button id="timelineCheckBtn" appearance="icon" title="Check timeline consistency">
+            <span class="codicon codicon-pulse"></span>
+          </vscode-button>
+          <span id="timelineBadge" class="timeline-badge hidden"></span>
+        </div>
         <vscode-button id="bulkBtn" appearance="secondary" class="hidden">
           <span slot="start" class="codicon codicon-edit"></span>
           Bulk Edit

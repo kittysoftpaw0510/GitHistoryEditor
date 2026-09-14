@@ -425,9 +425,52 @@ export class StyleBuilder {
 
   private getUtilityStyles(): string {
     return `
+      /* Timeline Check */
+      .timeline-check-wrapper {
+        position: relative;
+        display: inline-flex;
+      }
+      .timeline-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+        padding: 0 4px;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .timeline-badge.has-anomalies {
+        background-color: var(--vscode-errorForeground, #f44);
+        color: #fff;
+      }
+      .timeline-badge.all-clear {
+        background-color: var(--vscode-charts-green, #4caf50);
+        color: #fff;
+      }
+      .commit-row.timeline-anomaly {
+        border-left: 3px solid var(--vscode-errorForeground, #f44);
+        background-color: color-mix(in srgb, var(--vscode-errorForeground, #f44) 8%, transparent);
+      }
+      .commit-row.timeline-anomaly:hover {
+        background-color: color-mix(in srgb, var(--vscode-errorForeground, #f44) 14%, transparent);
+      }
+      .commit-dot.anomaly-dot {
+        background-color: var(--vscode-errorForeground, #f44) !important;
+      }
+      .anomaly-icon {
+        color: var(--vscode-errorForeground, #f44);
+        font-size: 12px;
+      }
+
       /* Utility Classes */
-      .hidden { 
-        display: none !important; 
+      .hidden {
+        display: none !important;
       }
     `;
   }
