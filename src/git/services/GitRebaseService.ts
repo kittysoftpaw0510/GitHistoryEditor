@@ -21,12 +21,13 @@ export class GitRebaseService {
     newMessage: string
   ): Promise<void> {
     const scriptManager = new RebaseScriptManager();
+    const base = await this.getRebaseBase(commitHash);
 
     await this.rebaseHelper.executeRebaseWithCleanup(async () => {
       await scriptManager.withScript('reword', commitHash, async (scriptPath) => {
         const editor = scriptManager.createEditorScript(newMessage);
         try {
-          await this.executor.execute(`git rebase -i ${commitHash}~1`, {
+          await this.executor.execute(`git rebase -i ${base}`, {
             env: {
               GIT_SEQUENCE_EDITOR: scriptPath,
               GIT_EDITOR: editor.command,
@@ -48,11 +49,12 @@ export class GitRebaseService {
   ): Promise<void> {
     const dateString = newDate.toISOString();
     const scriptManager = new RebaseScriptManager();
+    const base = await this.getRebaseBase(commitHash);
 
     await this.rebaseHelper.executeRebaseWithCleanup(async () => {
       await scriptManager.withScript('edit', commitHash, async (scriptPath) => {
         // Step 1: Start interactive rebase
-        await this.executor.execute(`git rebase -i ${commitHash}~1`, {
+        await this.executor.execute(`git rebase -i ${base}`, {
           env: { GIT_SEQUENCE_EDITOR: scriptPath },
         });
 
@@ -67,5 +69,17 @@ export class GitRebaseService {
     });
   }
 
+  /**
+   * Get the rebase base for editing a commit.
+   * The first commit of a repository has no parent, so it needs --root.
+   */
+  private async getRebaseBase(commitHash: string): Promise<string> {
+    // Output is the commit hash followed by its parent hashes
+    const output = await this.executor.execute(
+      `git rev-list --parents -n 1 ${commitHash}`
+    );
+    const hasParent = output.split(' ').length > 1;
+    return hasParent ? `${commitHash}~1` : '--root';
+  }
 }
 

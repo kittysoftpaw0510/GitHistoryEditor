@@ -24,8 +24,12 @@ export class RebaseScriptManager {
     const script = `var fs = require("fs");
 var file = process.argv[2];
 var content = fs.readFileSync(file, "utf8");
-content = content.replace(new RegExp("^pick " + ${JSON.stringify(shortHash)}, "m"), ${JSON.stringify(action)} + " " + ${JSON.stringify(shortHash)});
-fs.writeFileSync(file, content);
+var updated = content.replace(new RegExp("^pick " + ${JSON.stringify(shortHash)}, "m"), ${JSON.stringify(action)} + " " + ${JSON.stringify(shortHash)});
+if (updated === content) {
+  console.error("Commit " + ${JSON.stringify(shortHash)} + " not found in the current branch");
+  process.exit(1);
+}
+fs.writeFileSync(file, updated);
 `;
 
     fs.writeFileSync(this.scriptPath, script, { mode: 0o755 });

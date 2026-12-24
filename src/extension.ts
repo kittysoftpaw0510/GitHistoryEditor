@@ -194,7 +194,17 @@ export function activate(context: vscode.ExtensionContext) {
           });
 
           if (newMessage) {
+            const before = await gitService.getUnpushedCommits();
+            const index = before.commits.findIndex(c => c.hash === commit.hash);
+
             await gitService.editCommitMessage(commit.hash, newMessage);
+
+            // Editing rewrites the hash, so look the commit up again by position
+            const after = await gitService.getUnpushedCommits();
+            commit = after.commits[index];
+            if (!commit) {
+              throw new Error('Could not find the commit after editing its message');
+            }
             vscode.window.showInformationMessage('Commit message updated successfully');
           }
         }
