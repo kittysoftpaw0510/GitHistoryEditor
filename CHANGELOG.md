@@ -5,6 +5,15 @@ All notable changes to the "Git Time Machine Plus" extension will be documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-24
+
+### Fixed
+
+- Editing the message or timestamp of the first commit in a repository
+- "Edit Both" and bulk edits in the bottom panel could change the wrong commit
+- Editing a commit that is no longer in the current branch now stops with an error
+- Repositories without commits show an empty list instead of an error
+
 ## [1.1.0] - 2025
 
 ### Added

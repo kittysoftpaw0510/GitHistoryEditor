@@ -11,6 +11,13 @@ export class GitBranchService {
    * Get the current branch name
    */
   async getCurrentBranch(): Promise<string | null> {
+    // Also works before the first commit, when HEAD does not resolve yet
+    const branch = await this.executor.executeOrNull('git symbolic-ref --short HEAD');
+    if (branch) {
+      return branch;
+    }
+
+    // Detached HEAD
     try {
       return await this.executor.execute('git rev-parse --abbrev-ref HEAD');
     } catch (error) {
